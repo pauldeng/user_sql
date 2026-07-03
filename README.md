@@ -156,6 +156,24 @@ Password column: user_pass
 Hash algorithm: Unix (Crypt) or Portable PHP password
 ```
 
+#### WordPress (PrivateContent plugin)
+
+Nextcloud can also integrate with the WordPress *PrivateContent* plugin, which
+keeps its own user table.
+
+In the Nextcloud user table settings of SQL Backends, configure it as:
+```
+User table: wp_pc_users
+Username column: username
+Password column: psw
+Active column: status
+
+Hash algorithm: WP PrivateContent Plugin v1.037
+```
+The plugin stores `1` for active and `2` for disabled accounts. When this hash
+algorithm is selected only users whose *Active column* equals `1` are allowed
+to log in.
+
 #### JHipster
 
 It is very easy to integrate Nextcloud with JHipster.
@@ -206,6 +224,7 @@ SSHA256 | Generates 32 chars salt. | {SSHA256}+WxTB3JxprNteeovsuSYtgI+UkVPA9lfwG
 SSHA512 | Generates 32 chars salt. | {SSHA512}It+v1kAEUBbhMJYJ2swAtz+RLE6ispv/FB6G/ALhK/YWwEmrloY+0jzrWIfmu+rWUXp8u0Tg4jLXypC5oXAW00IyYnRVdEZJbE9wak96bkNRVWFCYmlJNWxrdTA0QmhL
 WoltLab Community Framework 2.x | Double salted bcrypt. | $2a$08$XEQDKNU/Vbootwxv5Gp7gujxFX/RUFsZLvQPYM435Dd3/p17fto02
 Whirlpool | | 74dfc2b27acfa364da55f93a5caee29ccad3557247eda238831b3e9bd931b01d77fe994e4f12b9d4cfa92a124461d2065197d8cf7f33fc88566da2db2a4d6eae
+WP PrivateContent Plugin v1.037 | WordPress PrivateContent plugin format (v1.037). Salt derived from the password length. | YToyOntpOjA7czoxMjoiY0dGemMzZHZjbVE9IjtpOjE7czozMjoiYTM0NmEyNDZlYTc0NjU5YTk1YjM1NTEzNmZiY2Y2YTMiO30=
 
 ## Development
 

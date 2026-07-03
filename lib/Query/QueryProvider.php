@@ -22,7 +22,9 @@
 namespace OCA\UserSQL\Query;
 
 use OCA\UserSQL\Constant\DB;
+use OCA\UserSQL\Constant\Opt;
 use OCA\UserSQL\Constant\Query;
+use OCA\UserSQL\Crypto\WPPrivateContent;
 use OCA\UserSQL\Properties;
 
 /**
@@ -86,6 +88,16 @@ class QueryProvider implements \ArrayAccess
         $searchParam = Query::SEARCH_PARAM;
         $uidParam = Query::UID_PARAM;
 
+        // The active status is selected into the User model as-is. The
+        // WordPress PrivateContent plugin however uses 1 for active and 2 for
+        // disabled accounts, so map it to a boolean where only 1 is active.
+        $activeColumn = empty($uActive) ? "true" : "u." . $uActive;
+        if (!empty($uActive)
+            && $this->properties[Opt::CRYPTO_CLASS] === WPPrivateContent::class
+        ) {
+            $activeColumn = "(u." . $uActive . " = 1)";
+        }
+
         $groupColumns
             = "g.$gGID AS gid, " .
             (empty($gName) ? "g." . $gGID : "g." . $gName) . " AS name, " .
@@ -96,7 +108,7 @@ class QueryProvider implements \ArrayAccess
             (empty($uEmail) ? "null" : "u." . $uEmail) . " AS email, " .
             (empty($uQuota) ? "null" : "u." . $uQuota) . " AS quota, " .
             (empty($uHome) ? "null" : "u." . $uHome) . " AS home, " .
-            (empty($uActive) ? "true" : "u." . $uActive) . " AS active, " .
+            $activeColumn . " AS active, " .
             (empty($uAvatar) ? "false" : "u." . $uAvatar) . " AS avatar, " .
             (empty($uSalt) ? "null" : "u." . $uSalt) . " AS salt";
 

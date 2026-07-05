@@ -41,7 +41,7 @@ use OCP\IUserManager;
 use OCP\Security\Events\ValidatePasswordPolicyEvent;
 use OCP\User\Backend\ABackend;
 use OCP\User\Backend\ICheckPasswordBackend;
-use OCP\User\Backend\ICountUsersBackend;
+use OCP\User\Backend\ILimitAwareCountUsersBackend;
 use OCP\User\Backend\IGetDisplayNameBackend;
 use OCP\User\Backend\IGetHomeBackend;
 use OCP\User\Backend\IPasswordConfirmationBackend;
@@ -57,7 +57,7 @@ use Psr\Log\LoggerInterface;
  */
 final class UserBackend extends ABackend implements
     ICheckPasswordBackend,
-    ICountUsersBackend,
+    ILimitAwareCountUsersBackend,
     IGetDisplayNameBackend,
     IGetHomeBackend,
     IPasswordConfirmationBackend,
@@ -180,34 +180,36 @@ final class UserBackend extends ABackend implements
     /**
      * Count users in the database.
      *
+     * @param int $limit Cap the returned count (0 = no limit).
+     *
      * @return int The number of users.
      */
-    public function countUsers()
+    public function countUsers(int $limit = 0): int|false
     {
         $this->logger->debug(
-            "Entering countUsers()", ["app" => $this->appName]
+            "Entering countUsers($limit)", ["app" => $this->appName]
         );
 
         $cacheKey = self::class . "users#";
         $count = $this->cache->get($cacheKey);
 
-        if (!is_null($count)) {
-            $this->logger->debug(
-                "Returning from cache countUsers(): $count",
-                ["app" => $this->appName]
-            );
-            return $count;
+        if (is_null($count)) {
+            $count = $this->userRepository->countAll("%");
+
+            if ($count === false) {
+                return 0;
+            }
+
+            // Cache the full, unlimited count under the shared key.
+            $this->cache->set($cacheKey, $count);
         }
 
-        $count = $this->userRepository->countAll("%");
-
-        if ($count === false) {
-            return 0;
+        if ($limit > 0) {
+            $count = min($count, $limit);
         }
 
-        $this->cache->set($cacheKey, $count);
         $this->logger->debug(
-            "Returning countUsers(): $count", ["app" => $this->appName]
+            "Returning countUsers($limit): $count", ["app" => $this->appName]
         );
 
         return $count;

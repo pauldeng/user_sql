@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [4.8.0]
+### Added
+- `WordPress (PrivateContent)` hash algorithm: authenticate users managed by the WordPress [PrivateContent](https://lcweb.it/privatecontent-multilevel-content-plugin/) plugin. Verifies WordPress `wp_hash_password()` hashes (bcrypt `$wp$…` on WordPress >= 6.8, legacy phpass `$P$…` and md5) and applies PrivateContent's `addslashes`/trim transform. Verify-only; Nextcloud-side password change is unsupported for this algorithm. See the README.
+- `Portable PHP password` (Phpass) now also verifies WordPress 6.8+ bcrypt `$wp$…` hashes (cherry-picked from StalkR, upstream PR #201).
+- `QueryProvider` maps the active column to `= 1` when the `WordPress (PrivateContent)` algorithm is selected, so PrivateContent's `status` 1=active / 2=disabled / 3=pending is honoured (2 and 3 cannot log in).
+
+### Changed
+- Declared support for Nextcloud 34 and PHP 8.5 (`info.xml`).
+- `UserBackend` implements `ILimitAwareCountUsersBackend` (`ICountUsersBackend` deprecated since Nextcloud 31); `countUsers(int $limit = 0)` returns the cached full count capped to `$limit`.
+
+### Fixed
+- `Portable PHP password` (Phpass) threw a `TypeError` instead of returning an authentication failure when the stored hash was a legacy WordPress md5 or a bare `password_hash()` value (`hash_equals()` received the `null` from a non-matching `crypt()`).
+
+### Notes
+- Continues to rely on the private `OC\DB\ConnectionFactory`, `OC\DB\Connection` and `OC\User\LazyUser` classes; verified present in Nextcloud 34.
+
 ## [4.7.4]
 ### Fixed
 - Fatal TypeError on PHP 8.4 when verifying a password with the `MD5(MD5+Salt)`, `MyBB` or `Redmine` algorithm and a null salt; `AbstractAlgorithm::checkPassword` now bails out cleanly if `getPasswordHash` does not return a string

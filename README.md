@@ -169,8 +169,62 @@ User table: wp_users
 Username column: user_login
 Password column: user_pass
 
-Hash algorithm: Unix (Crypt) or Portable PHP password
+Hash algorithm: Portable PHP password
 ```
+
+*Portable PHP password* verifies WordPress' default hashes: legacy phpass `$P$…`
+and, since this release, WordPress >= 6.8 bcrypt `$wp$…`. It does **not** verify
+WordPress' legacy plain-MD5 hashes or non-standard `password_hash()` values
+(those fail authentication rather than erroring). Do **not** pick
+*WordPress (PrivateContent)* for a normal `wp_users` table: that algorithm
+applies PrivateContent's `addslashes()` transform, which standard WordPress does
+not, so passwords containing quotes or backslashes would fail. Choose
+*Unix (Crypt)* only if the site deliberately stores bare `$2y$` bcrypt without
+the `$wp$` prefix.
+
+#### WordPress (PrivateContent plugin)
+
+The [PrivateContent](https://lcweb.it/privatecontent-multilevel-content-plugin/)
+plugin keeps its own users in a separate table and (since PrivateContent v7)
+hashes their passwords with WordPress' `wp_hash_password()` — bcrypt `$wp$…`
+hashes on WordPress >= 6.8, legacy phpass `$P$…` on older sites. Configure:
+```
+User table: wp_pc_users
+UID column: username
+Username column: username
+Password column: psw
+Email column: email
+Name column: name
+Active column: status
+Disabled column: (leave empty)
+
+Hash algorithm: WordPress (PrivateContent)
+```
+
+Notes:
+- Verified with PrivateContent 9.10.0 on WordPress 7.0 / Nextcloud 34 / PHP 8.5.
+- **Active column must be `status`, and the Disabled column must be left empty.**
+  PrivateContent uses `status` 1=active, 2=disabled, 3=pending; the
+  *WordPress (PrivateContent)* algorithm maps this to "= 1" so only active
+  users can log in. Mapping `status` to *Disabled* instead would exclude every
+  user (`NOT status` is false for 1, 2 and 3 alike).
+- Disabled/pending users still appear in user search but cannot authenticate.
+- Nextcloud-side password change is unsupported for this algorithm — change
+  passwords in WordPress/PrivateContent. Keep *Allow password change* off.
+- Nextcloud user IDs are limited to 64 characters, so only usernames up to 64
+  characters can log in. PrivateContent's own forms and importers reject
+  duplicate usernames, but there is no database constraint — avoid creating
+  duplicates through direct SQL imports.
+- The Nextcloud user ID is the PrivateContent `username`. Renaming a user in
+  PrivateContent therefore creates a **new** Nextcloud identity: the files,
+  shares and settings of the old account stay attached to the old username and
+  are not carried over. Treat usernames as stable.
+- Only default WordPress password handling is supported. Sites that override
+  the pluggable password functions, `$wp_hasher`, the hashing-algorithm/option
+  filters, or the `check_password` filter are outside this scope.
+- Authentication matches PrivateContent when its sanitiser is equivalent to
+  trimming the password. Passwords containing `%xx` sequences, markup-like
+  text, control whitespace or malformed UTF-8 are edge cases.
 
 #### JHipster
 
@@ -223,6 +277,7 @@ SHA-512 Whirlpool | | a96b16ebb691dbe968b0d66d0d924cff5cf5de5e0885181d00761d87f2
 SSHA256 | Generates 32 chars salt. | {SSHA256}+WxTB3JxprNteeovsuSYtgI+UkVPA9lfwGoYkz3Ff7hjd1FSdmlTMkNsSExyR21KM3NvNTZ5V0p4WXJMUjFzUg==
 SSHA512 | Generates 32 chars salt. | {SSHA512}It+v1kAEUBbhMJYJ2swAtz+RLE6ispv/FB6G/ALhK/YWwEmrloY+0jzrWIfmu+rWUXp8u0Tg4jLXypC5oXAW00IyYnRVdEZJbE9wak96bkNRVWFCYmlJNWxrdTA0QmhL
 WoltLab Community Framework 2.x | Double salted bcrypt. | $2a$08$XEQDKNU/Vbootwxv5Gp7gujxFX/RUFsZLvQPYM435Dd3/p17fto02
+WordPress (PrivateContent) | Verifies WordPress `wp_hash_password()` hashes as used by the PrivateContent plugin: bcrypt `$wp$…` (WordPress >= 6.8), legacy phpass `$P$…` and md5. Verify only; see [WordPress (PrivateContent plugin)](#wordpress-privatecontent-plugin). | $wp$2y$12$40.tRpWBtYSRFomPAWt3k.0ZQ4JqWS7Tr8p4hwNwHQISRNf9XVX5C
 Whirlpool | | 74dfc2b27acfa364da55f93a5caee29ccad3557247eda238831b3e9bd931b01d77fe994e4f12b9d4cfa92a124461d2065197d8cf7f33fc88566da2db2a4d6eae
 
 ## Development

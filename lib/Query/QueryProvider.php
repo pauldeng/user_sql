@@ -24,6 +24,7 @@ namespace OCA\UserSQL\Query;
 use OCA\UserSQL\Constant\DB;
 use OCA\UserSQL\Constant\Opt;
 use OCA\UserSQL\Constant\Query;
+use OCA\UserSQL\Crypto\WordPressPrivateContent;
 use OCA\UserSQL\Properties;
 
 /**
@@ -111,6 +112,17 @@ class QueryProvider implements \ArrayAccess
 
         $reverseActiveOpt = $this->properties[Opt::REVERSE_ACTIVE];
 
+        // PrivateContent stores status 1=active, 2=disabled, 3=pending, so a
+        // plain truthy read would admit disabled/pending users. Force "= 1"
+        // and ignore reverse-active, which is meaningless for this encoding.
+        if (empty($uActive)) {
+            $activeColumn = "true";
+        } elseif ($this->properties[Opt::CRYPTO_CLASS] === WordPressPrivateContent::class) {
+            $activeColumn = "(u.$uActive = 1)";
+        } else {
+            $activeColumn = (empty($reverseActiveOpt) ? "" : "NOT ") . "u." . $uActive;
+        }
+
         $groupColumns
             = "g.$gGID AS gid, " .
             "g.$gName AS name, " .
@@ -122,7 +134,7 @@ class QueryProvider implements \ArrayAccess
             (empty($uEmail) ? "null" : "u." . $uEmail) . " AS email, " .
             (empty($uQuota) ? "null" : "u." . $uQuota) . " AS quota, " .
             (empty($uHome) ? "null" : "u." . $uHome) . " AS home, " .
-            (empty($uActive) ? "true" : (empty($reverseActiveOpt) ? "" : "NOT ") . "u." . $uActive) . " AS active, " .
+            $activeColumn . " AS active, " .
             (empty($uAvatar) ? "false" : "u." . $uAvatar) . " AS avatar, " .
             (empty($uSalt) ? "null" : "u." . $uSalt) . " AS salt";
 
